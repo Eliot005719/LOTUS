@@ -146,6 +146,7 @@ class _ChatPageState extends State<ChatPage> {
         final senderName = Supabase.instance.client.auth.currentUser?.userMetadata?['full_name'] ?? 'Someone';
         await NotificationService().createMessageNotification(
           receiverId: widget.receiverId!,
+          senderId: currentUserId,
           senderName: senderName,
           messageContent: content,
         );
@@ -161,15 +162,25 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+    final Color fieldColor = isDark ? const Color(0xFF1E293B) : const Color(0xFFEEF2FF);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FF),
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
         elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor, size: 20),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: Text(
           widget.title,
-          style: const TextStyle(
-            color: Colors.black,
+          style: TextStyle(
+            color: textColor,
+            fontWeight: FontWeight.bold,
           ),
         ),
       ),
@@ -192,40 +203,44 @@ class _ChatPageState extends State<ChatPage> {
           ),
           Container(
             padding: const EdgeInsets.all(12),
-            color: Colors.white,
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: controller,
-                    decoration: InputDecoration(
-                      hintText: "Message",
-                      filled: true,
-                      fillColor: const Color(0xFFEEF2FF),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            child: SafeArea(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      style: TextStyle(color: textColor),
+                      decoration: InputDecoration(
+                        hintText: "Message",
+                        hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey),
+                        filled: true,
+                        fillColor: fieldColor,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                GestureDetector(
-                  onTap: sendMessage,
-                  child: Container(
-                    height: 50,
-                    width: 50,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF5B4CF0),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Icon(
-                      Icons.send,
-                      color: Colors.white,
+                  const SizedBox(width: 10),
+                  GestureDetector(
+                    onTap: sendMessage,
+                    child: Container(
+                      height: 50,
+                      width: 50,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF5B4CF0),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Icon(
+                        Icons.send,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

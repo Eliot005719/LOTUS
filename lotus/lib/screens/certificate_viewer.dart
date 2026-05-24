@@ -13,16 +13,18 @@ class CertificateViewerPage extends StatelessWidget {
   });
 
   Widget infoTile(
+      BuildContext context,
       String title,
       String value,
       IconData icon,
       ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
 
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F7FF),
+        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF5F7FF),
         borderRadius: BorderRadius.circular(22),
       ),
 
@@ -44,7 +46,7 @@ class CertificateViewerPage extends StatelessWidget {
                   title,
 
                   style: TextStyle(
-                    color: Colors.grey.shade600,
+                    color: isDark ? Colors.white60 : Colors.grey.shade600,
                     fontSize: 12,
                   ),
                 ),
@@ -54,9 +56,10 @@ class CertificateViewerPage extends StatelessWidget {
                 Text(
                   value,
 
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : Colors.black87,
                   ),
                 ),
               ],
@@ -69,15 +72,18 @@ class CertificateViewerPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
 
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
 
         iconTheme:
-        const IconThemeData(color: Colors.black),
+        IconThemeData(color: textColor),
       ),
 
       body: SingleChildScrollView(
@@ -128,27 +134,31 @@ class CertificateViewerPage extends StatelessWidget {
             Text(
               achievement.title,
 
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
+                color: textColor,
               ),
             ),
 
             const SizedBox(height: 22),
 
             infoTile(
+              context,
               "Issuer",
               achievement.issuer,
               Icons.business_rounded,
             ),
 
             infoTile(
+              context,
               "Date",
               achievement.date,
               Icons.calendar_month_rounded,
             ),
 
             infoTile(
+              context,
               "Category",
               achievement.category,
               Icons.category_rounded,
@@ -156,12 +166,13 @@ class CertificateViewerPage extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            const Text(
+            Text(
               "Description",
 
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
+                color: textColor,
               ),
             ),
 
@@ -171,7 +182,7 @@ class CertificateViewerPage extends StatelessWidget {
               achievement.description,
 
               style: TextStyle(
-                color: Colors.grey.shade700,
+                color: isDark ? Colors.white70 : Colors.grey.shade700,
                 height: 1.7,
                 fontSize: 15,
               ),

@@ -90,9 +90,36 @@ class NotificationService {
   /// Specific helper for new messages
   Future<void> createMessageNotification({
     required String receiverId,
+    required String senderId,
     required String senderName,
     required String messageContent,
   }) async {
+    // Check if there is already an unread 'new_message' from this sender
+    try {
+      final existing = await _supabase
+          .from('notifications')
+          .select('id')
+          .eq('user_id', receiverId)
+          .eq('type', 'new_message')
+          .eq('created_by', senderId)
+          .eq('is_read', false)
+          .maybeSingle();
+
+      if (existing != null) {
+        // Update existing notification instead of creating a new one
+        await _supabase
+            .from('notifications')
+            .update({
+              'subtitle': messageContent,
+              'created_at': DateTime.now().toUtc().toIso8601String(),
+            })
+            .eq('id', existing['id']);
+        return;
+      }
+    } catch (e) {
+      debugPrint('Error checking existing notification: $e');
+    }
+
     await createNotifications(
       targetUserIds: [receiverId],
       title: 'New Message from $senderName',

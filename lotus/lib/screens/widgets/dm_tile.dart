@@ -21,6 +21,9 @@ class DmTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const Color primaryColor = Color(0xFF5B4CF0);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = isDark ? Colors.white : Colors.black;
 
     return GestureDetector(
       onTap: onTap,
@@ -28,9 +31,16 @@ class DmTile extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cardColor,
           borderRadius: BorderRadius.circular(18),
           border: badgeCount > 0 ? Border.all(color: primaryColor.withValues(alpha: 0.3), width: 1.5) : null,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -53,7 +63,7 @@ class DmTile extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: online ? Colors.green : Colors.grey,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
+                      border: Border.all(color: isDark ? const Color(0xFF1E293B) : Colors.white, width: 2),
                     ),
                   ),
                 ),
@@ -70,7 +80,7 @@ class DmTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: badgeCount > 0 ? FontWeight.w900 : FontWeight.bold,
-                      color: badgeCount > 0 ? primaryColor : Colors.black,
+                      color: badgeCount > 0 ? primaryColor : textColor,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -78,7 +88,9 @@ class DmTile extends StatelessWidget {
                     message,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: badgeCount > 0 ? Colors.black87 : Colors.grey.shade700,
+                      color: badgeCount > 0 
+                          ? (isDark ? Colors.white : Colors.black87) 
+                          : (isDark ? Colors.white60 : Colors.grey.shade700),
                       fontWeight: badgeCount > 0 ? FontWeight.w600 : FontWeight.normal,
                     ),
                   ),
@@ -91,7 +103,7 @@ class DmTile extends StatelessWidget {
                 Text(
                   time,
                   style: TextStyle(
-                    color: badgeCount > 0 ? primaryColor : Colors.grey.shade600,
+                    color: badgeCount > 0 ? primaryColor : (isDark ? Colors.white38 : Colors.grey.shade600),
                     fontSize: 12,
                     fontWeight: badgeCount > 0 ? FontWeight.bold : FontWeight.normal,
                   ),

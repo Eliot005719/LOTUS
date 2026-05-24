@@ -2,22 +2,15 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/foundation.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class PushNotificationService {
   static final FirebaseMessaging _fcm = FirebaseMessaging.instance;
   static final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
 
   static Future<void> initialize() async {
-    // 1. Request Permission
-    NotificationSettings settings = await _fcm.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-
-    if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-      debugPrint('User granted notification permission');
-    }
+    // 1. Check and Request Permission
+    await requestPermission();
 
     // 2. Initialize Local Notifications (for foreground messages)
     const AndroidInitializationSettings initializationSettingsAndroid =
@@ -41,6 +34,28 @@ class PushNotificationService {
 
     // 5. Update FCM Token in Supabase
     await updateTokenInSupabase();
+  }
+
+  static Future<void> requestPermission() async {
+    var status = await Permission.notification.status;
+    if (status.isDenied || status.isPermanentlyDenied) {
+      // Request permission
+      status = await Permission.notification.request();
+      if (status.isGranted) {
+        debugPrint('Notification permission granted');
+      } else {
+        debugPrint('Notification permission denied');
+      }
+    } else if (status.isGranted) {
+      debugPrint('Notification permission already granted');
+    }
+
+    // Also call firebase messaging request permission for iOS/Web and sync
+    await _fcm.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
   }
 
   static Future<void> updateTokenInSupabase() async {

@@ -46,6 +46,8 @@ dependencies:
   firebase_core: ^3.10.1
   firebase_messaging: ^15.2.1
   flutter_local_notifications: ^18.0.1
+  permission_handler: ^11.3.1
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:
@@ -105,9 +107,14 @@ flutter_native_splash:
     ios: true
     web: false
 
+    color_dark: "#0f172a" # Matches your dark theme background
+    image_dark: assets/splash.png
+
     android_12:
       color: "#ffffff"
       image: assets/splash.png
+      color_dark: "#0f172a"
+      image_dark: assets/splash.png
 
 flutter_launcher_icons:
   android: true

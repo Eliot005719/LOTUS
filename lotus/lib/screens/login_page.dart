@@ -1,35 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'home.dart';
+import 'signup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/push_notification_service.dart';
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-  ]);
-
-  runApp(const MyApp());
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-
-      theme: ThemeData(
-        primarySwatch: Colors.indigo,
-      ),
-
-      home: const LoginPage(),
-    );
-  }
-}
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -50,9 +24,15 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final Color cardColor = Theme.of(context).cardColor;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+    final Color subTextColor = isDark ? Colors.white70 : Colors.grey.shade600;
+    final Color fieldColor = isDark ? const Color(0xFF334155) : Colors.grey.shade100;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
+      backgroundColor: bgColor,
 
       body: SafeArea(
         child: Center(
@@ -64,12 +44,12 @@ class _LoginPageState extends State<LoginPage> {
               padding: const EdgeInsets.all(30),
 
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cardColor,
                 borderRadius: BorderRadius.circular(24),
 
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
+                    color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.08),
                     blurRadius: 20,
                     offset: const Offset(0, 10),
                   ),
@@ -100,11 +80,12 @@ class _LoginPageState extends State<LoginPage> {
                   const SizedBox(height: 25),
 
                   // TITLE
-                  const Text(
+                  Text(
                     "Welcome Back",
                     style: TextStyle(
                       fontSize: 30,
                       fontWeight: FontWeight.bold,
+                      color: textColor,
                     ),
                   ),
 
@@ -114,7 +95,7 @@ class _LoginPageState extends State<LoginPage> {
                     "Login to continue",
                     style: TextStyle(
                       fontSize: 16,
-                      color: Colors.grey.shade600,
+                      color: isDark ? Colors.white70 : Colors.grey.shade600,
                     ),
                   ),
 
@@ -123,14 +104,15 @@ class _LoginPageState extends State<LoginPage> {
                   // EMAIL FIELD
                   TextField(
                     controller: emailController,
-
+                    style: TextStyle(color: textColor),
                     decoration: InputDecoration(
                       hintText: "Email",
+                      hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey),
 
-                      prefixIcon: const Icon(Icons.email_outlined),
+                      prefixIcon: Icon(Icons.email_outlined, color: isDark ? Colors.white70 : Colors.grey),
 
                       filled: true,
-                      fillColor: Colors.grey.shade100,
+                      fillColor: fieldColor,
 
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -145,11 +127,12 @@ class _LoginPageState extends State<LoginPage> {
                   TextField(
                     controller: passwordController,
                     obscureText: obscurePassword,
-
+                    style: TextStyle(color: textColor),
                     decoration: InputDecoration(
                       hintText: "Password",
+                      hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey),
 
-                      prefixIcon: const Icon(Icons.lock_outline),
+                      prefixIcon: Icon(Icons.lock_outline, color: isDark ? Colors.white70 : Colors.grey),
 
                       suffixIcon: IconButton(
                         onPressed: () {
@@ -163,11 +146,12 @@ class _LoginPageState extends State<LoginPage> {
                           obscurePassword
                               ? Icons.visibility_off
                               : Icons.visibility,
+                          color: isDark ? Colors.white70 : Colors.grey,
                         ),
                       ),
 
                       filled: true,
-                      fillColor: Colors.grey.shade100,
+                      fillColor: fieldColor,
 
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -204,6 +188,7 @@ class _LoginPageState extends State<LoginPage> {
 
                     child: const Text(
                       "Forgot Password?",
+                      style: TextStyle(color: Color(0xFFFF8BC0)),
                     ),
                   ),
 
@@ -228,8 +213,10 @@ class _LoginPageState extends State<LoginPage> {
                             final prefs = await SharedPreferences.getInstance();
                             await prefs.setBool('isLoggedIn', true);
 
-                            // Initialize Push Notifications
-                            await PushNotificationService.initialize();
+                            // Request notification permissions and initialize
+                            PushNotificationService.initialize().catchError((e) {
+                              debugPrint('Push init failed: $e');
+                            });
 
                             if (context.mounted) {
                               Navigator.pushReplacement(
@@ -274,10 +261,29 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
 
+                  const SizedBox(height: 20),
 
-
-
-
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "Don't have an account?",
+                        style: TextStyle(color: subTextColor),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const SignupPage()),
+                          );
+                        },
+                        child: const Text(
+                          "Sign Up",
+                          style: TextStyle(color: Color(0xFFFF8BC0), fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

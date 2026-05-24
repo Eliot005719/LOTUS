@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 
@@ -14,12 +13,10 @@ class CommunityPage extends StatefulWidget {
   const CommunityPage({super.key});
 
   @override
-  State<CommunityPage> createState() =>
-      _CommunityPageState();
+  State<CommunityPage> createState() => _CommunityPageState();
 }
 
-class _CommunityPageState
-    extends State<CommunityPage> {
+class _CommunityPageState extends State<CommunityPage> {
   int selectedServer = 0;
   bool isLoadingServers = true;
   bool isLoadingFriends = true;
@@ -61,10 +58,11 @@ class _CommunityPageState
           .from('servers')
           .select()
           .order('created_at');
-      
+
       if (mounted) {
         setState(() {
-          servers = (response as List).map((e) => ServerModel.fromJson(e)).toList();
+          servers =
+              (response as List).map((e) => ServerModel.fromJson(e)).toList();
           isLoadingServers = false;
         });
       }
@@ -82,20 +80,21 @@ class _CommunityPageState
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
     final currentUserId = user.id;
-    
+
     try {
       final response = await Supabase.instance.client
           .from('friendships')
-          .select('*, sender:profiles!friendships_sender_id_fkey(id, full_name, username, student_id), receiver:profiles!friendships_receiver_id_fkey(id, full_name, username, student_id)')
+          .select(
+              '*, sender:profiles!friendships_sender_id_fkey(id, full_name, username, student_id), receiver:profiles!friendships_receiver_id_fkey(id, full_name, username, student_id)')
           .or('sender_id.eq.$currentUserId,receiver_id.eq.$currentUserId')
           .eq('status', 'accepted');
-      
+
       final List<Map<String, dynamic>> friendList = [];
-      
+
       for (var row in (response as List)) {
         final isSender = row['sender_id'] == currentUserId;
         final friendProfile = isSender ? row['receiver'] : row['sender'];
-        
+
         if (friendProfile == null) continue;
 
         // Fetch unread messages count for this specific friend
@@ -115,10 +114,12 @@ class _CommunityPageState
             .limit(1)
             .maybeSingle();
 
-        final fullName = friendProfile['username'] ?? friendProfile['full_name'] ?? 'Unknown';
+        final fullName =
+            friendProfile['username'] ?? friendProfile['full_name'] ?? 'Unknown';
         final lastMsg = lastMsgRes?['content'] ?? "Tap to chat";
-        final lastTime = lastMsgRes != null 
-            ? DateFormat('hh:mm a').format(DateTime.parse(lastMsgRes['created_at']))
+        final lastTime = lastMsgRes != null
+            ? DateFormat('hh:mm a')
+                .format(DateTime.parse(lastMsgRes['created_at']))
             : "now";
 
         friendList.add({
@@ -133,7 +134,8 @@ class _CommunityPageState
       }
 
       // Sort by unread first, then last active
-      friendList.sort((a, b) => (b['unreadCount'] as int).compareTo(a['unreadCount'] as int));
+      friendList.sort(
+          (a, b) => (b['unreadCount'] as int).compareTo(a['unreadCount'] as int));
 
       if (mounted) {
         setState(() {
@@ -149,58 +151,48 @@ class _CommunityPageState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor:
-      const Color(0xFFF5F7FF),
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final Color cardColor = Theme.of(context).cardColor;
+    final Color textColor = isDark ? Colors.white : Colors.black;
 
+    return Scaffold(
+      backgroundColor: bgColor,
       body: SafeArea(
         child: Row(
           children: [
             // ================= SERVER BAR =================
-
             Container(
               width: 72,
-              color: Colors.white,
-
+              color: cardColor,
               child: Column(
                 children: [
                   const SizedBox(height: 12),
-
                   GestureDetector(
                     onTap: () {
                       setState(() {
                         selectedServer = 0;
                       });
                     },
-
                     child: Container(
-                      margin:
-                      const EdgeInsets.only(
-                        bottom: 14,
-                      ),
+                      margin: const EdgeInsets.only(bottom: 14),
                       height: 52,
                       width: 52,
-                      decoration:
-                      BoxDecoration(
-                        color:
-                        const Color(
-                            0xFF5B4CF0),
-                        borderRadius:
-                        BorderRadius
-                            .circular(
-                            18),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF5B4CF0),
+                        borderRadius: BorderRadius.circular(18),
                       ),
                       child: const Icon(
                         Icons.message,
-                        color:
-                        Colors.white,
+                        color: Colors.white,
                       ),
                     ),
                   ),
-
                   Expanded(
                     child: isLoadingServers
-                        ? const Center(child: CircularProgressIndicator(color: Color(0xFF5B4CF0)))
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                                color: Color(0xFF5B4CF0)))
                         : ListView.builder(
                             itemCount: servers.length,
                             itemBuilder: (context, index) {
@@ -221,7 +213,6 @@ class _CommunityPageState
                             },
                           ),
                   ),
-
                   GestureDetector(
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -236,7 +227,7 @@ class _CommunityPageState
                       height: 52,
                       width: 52,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: isDark ? const Color(0xFF334155) : Colors.white,
                         borderRadius: BorderRadius.circular(18),
                         boxShadow: [
                           BoxShadow(
@@ -258,29 +249,22 @@ class _CommunityPageState
             ),
 
             // ================= DMS =================
-
             Expanded(
               child: Column(
                 children: [
                   Padding(
-                    padding:
-                    const EdgeInsets.all(
-                        18),
-
+                    padding: const EdgeInsets.all(18),
                     child: Row(
                       children: [
-                        const Text(
+                        Text(
                           "Messages",
                           style: TextStyle(
                             fontSize: 30,
-                            fontWeight:
-                            FontWeight
-                                .bold,
+                            fontWeight: FontWeight.bold,
+                            color: textColor,
                           ),
                         ),
-
                         const Spacer(),
-
                         GestureDetector(
                           onTap: () {
                             Navigator.push(
@@ -294,56 +278,50 @@ class _CommunityPageState
                             height: 44,
                             width: 44,
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: isDark ? const Color(0xFF334155) : Colors.white,
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.people_alt_outlined,
+                              color: textColor,
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-
                   Padding(
-                    padding:
-                    const EdgeInsets.symmetric(
-                      horizontal: 18,
-                    ),
-
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
                     child: TextField(
-                      decoration:
-                      InputDecoration(
-                        hintText:
-                        "Search",
-                        prefixIcon:
-                        const Icon(
+                      style: TextStyle(color: textColor),
+                      decoration: InputDecoration(
+                        hintText: "Search",
+                        hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey),
+                        prefixIcon: Icon(
                           Icons.search,
+                          color: isDark ? Colors.white70 : Colors.grey,
                         ),
                         filled: true,
-                        fillColor:
-                        Colors.white,
-                        border:
-                        OutlineInputBorder(
-                          borderRadius:
-                          BorderRadius
-                              .circular(
-                              18),
-                          borderSide:
-                          BorderSide.none,
+                        fillColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          borderSide: BorderSide.none,
                         ),
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 12),
-
                   Expanded(
                     child: isLoadingFriends
-                        ? const Center(child: CircularProgressIndicator(color: Color(0xFF5B4CF0)))
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                                color: Color(0xFF5B4CF0)))
                         : dms.isEmpty
-                            ? const Center(child: Text("No friends yet. Add one using their Student ID!", style: TextStyle(color: Colors.grey)))
+                            ? const Center(
+                                child: Text(
+                                    "No friends yet. Add one using their Student ID!",
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: Colors.grey)))
                             : ListView.builder(
                                 itemCount: dms.length,
                                 itemBuilder: (context, index) {
