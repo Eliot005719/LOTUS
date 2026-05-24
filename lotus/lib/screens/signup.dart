@@ -27,9 +27,15 @@ class _SignupPageState extends State<SignupPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final Color cardColor = Theme.of(context).cardColor;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+    final Color fieldColor = isDark ? const Color(0xFF334155) : Colors.grey.shade100;
+    final Color subTextColor = isDark ? Colors.white70 : Colors.grey.shade600;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
+      backgroundColor: bgColor,
 
       body: SafeArea(
         child: Center(
@@ -41,13 +47,13 @@ class _SignupPageState extends State<SignupPage> {
               padding: const EdgeInsets.all(30),
 
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cardColor,
 
                 borderRadius: BorderRadius.circular(24),
 
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
+                    color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.08),
                     blurRadius: 20,
                     offset: const Offset(0, 10),
                   ),
@@ -78,12 +84,13 @@ class _SignupPageState extends State<SignupPage> {
                   const SizedBox(height: 25),
 
                   // TITLE
-                  const Text(
+                  Text(
                     "Create Account",
 
                     style: TextStyle(
                       fontSize: 30,
                       fontWeight: FontWeight.bold,
+                      color: textColor,
                     ),
                   ),
 
@@ -94,7 +101,7 @@ class _SignupPageState extends State<SignupPage> {
 
                     style: TextStyle(
                       fontSize: 16,
-                      color: Colors.grey.shade600,
+                      color: subTextColor,
                     ),
                   ),
 
@@ -103,16 +110,18 @@ class _SignupPageState extends State<SignupPage> {
                   // NAME FIELD
                   TextField(
                     controller: nameController,
-
+                    style: TextStyle(color: textColor),
                     decoration: InputDecoration(
                       hintText: "Full Name",
+                      hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey),
 
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.person_outline,
+                        color: isDark ? Colors.white70 : Colors.grey,
                       ),
 
                       filled: true,
-                      fillColor: Colors.grey.shade100,
+                      fillColor: fieldColor,
 
                       border: OutlineInputBorder(
                         borderRadius:
@@ -128,16 +137,18 @@ class _SignupPageState extends State<SignupPage> {
                   // EMAIL FIELD
                   TextField(
                     controller: emailController,
-
+                    style: TextStyle(color: textColor),
                     decoration: InputDecoration(
                       hintText: "Email",
+                      hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey),
 
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.email_outlined,
+                        color: isDark ? Colors.white70 : Colors.grey,
                       ),
 
                       filled: true,
-                      fillColor: Colors.grey.shade100,
+                      fillColor: fieldColor,
 
                       border: OutlineInputBorder(
                         borderRadius:
@@ -154,12 +165,14 @@ class _SignupPageState extends State<SignupPage> {
                   TextField(
                     controller: passwordController,
                     obscureText: obscurePassword,
-
+                    style: TextStyle(color: textColor),
                     decoration: InputDecoration(
                       hintText: "Password",
+                      hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey),
 
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.lock_outline,
+                        color: isDark ? Colors.white70 : Colors.grey,
                       ),
 
                       suffixIcon: IconButton(
@@ -174,11 +187,12 @@ class _SignupPageState extends State<SignupPage> {
                           obscurePassword
                               ? Icons.visibility_off
                               : Icons.visibility,
+                          color: isDark ? Colors.white70 : Colors.grey,
                         ),
                       ),
 
                       filled: true,
-                      fillColor: Colors.grey.shade100,
+                      fillColor: fieldColor,
 
                       border: OutlineInputBorder(
                         borderRadius:
@@ -198,12 +212,14 @@ class _SignupPageState extends State<SignupPage> {
 
                     obscureText:
                     obscureConfirmPassword,
-
+                    style: TextStyle(color: textColor),
                     decoration: InputDecoration(
                       hintText: "Confirm Password",
+                      hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey),
 
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.lock_outline,
+                        color: isDark ? Colors.white70 : Colors.grey,
                       ),
 
                       suffixIcon: IconButton(
@@ -218,11 +234,12 @@ class _SignupPageState extends State<SignupPage> {
                           obscureConfirmPassword
                               ? Icons.visibility_off
                               : Icons.visibility,
+                          color: isDark ? Colors.white70 : Colors.grey,
                         ),
                       ),
 
                       filled: true,
-                      fillColor: Colors.grey.shade100,
+                      fillColor: fieldColor,
 
                       border: OutlineInputBorder(
                         borderRadius:
@@ -317,8 +334,9 @@ class _SignupPageState extends State<SignupPage> {
 
                     children: [
 
-                      const Text(
+                      Text(
                         "Already have an account?",
+                        style: TextStyle(color: subTextColor),
                       ),
 
                       TextButton(
@@ -333,6 +351,7 @@ class _SignupPageState extends State<SignupPage> {
 
                         child: const Text(
                           "Login",
+                          style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],

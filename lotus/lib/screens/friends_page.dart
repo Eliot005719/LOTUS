@@ -16,8 +16,6 @@ class _FriendsPageState extends State<FriendsPage>
   late TabController _tabController;
 
   final Color primaryColor = const Color(0xFF5B4CF0);
-  final Color backgroundColor = const Color(0xFFF5F7FF);
-  final Color accentColor = const Color(0xFFEEF2FF);
 
   List friends = [];
   List requests = [];
@@ -192,6 +190,11 @@ class _FriendsPageState extends State<FriendsPage>
   }
 
   Widget buildFriendTile(dynamic friendship) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color cardColor = Theme.of(context).cardColor;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+    final Color subTextColor = isDark ? Colors.white60 : Colors.grey.shade600;
+
     final sender = friendship['sender'];
     final receiver = friendship['receiver'];
     final friend = sender['id'] == currentUserId ? receiver : sender;
@@ -200,11 +203,11 @@ class _FriendsPageState extends State<FriendsPage>
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -227,12 +230,12 @@ class _FriendsPageState extends State<FriendsPage>
               children: [
                 Text(
                   friend['username'] ?? friend['full_name'] ?? 'Unknown',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: textColor),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   friend['student_id'] ?? '',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                  style: TextStyle(color: subTextColor, fontSize: 13),
                 ),
               ],
             ),
@@ -261,6 +264,11 @@ class _FriendsPageState extends State<FriendsPage>
   }
 
   Widget buildRequestTile(dynamic request) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color cardColor = Theme.of(context).cardColor;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+    final Color subTextColor = isDark ? Colors.white60 : Colors.grey.shade600;
+
     final isOutgoing = request['sender_id'] == currentUserId;
     final otherUser = isOutgoing ? request['receiver'] : request['sender'];
 
@@ -268,11 +276,11 @@ class _FriendsPageState extends State<FriendsPage>
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -297,11 +305,11 @@ class _FriendsPageState extends State<FriendsPage>
                   children: [
                     Text(
                       otherUser['username'] ?? otherUser['full_name'] ?? 'Unknown',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: textColor),
                     ),
                     Text(
                       otherUser['student_id'] ?? '',
-                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                      style: TextStyle(color: subTextColor, fontSize: 12),
                     ),
                   ],
                 ),
@@ -310,7 +318,7 @@ class _FriendsPageState extends State<FriendsPage>
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: accentColor,
+                    color: isDark ? const Color(0xFF2D3748) : const Color(0xFFEEF2FF),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -341,7 +349,7 @@ class _FriendsPageState extends State<FriendsPage>
                   child: ElevatedButton(
                     onPressed: () => rejectRequest(request['id']),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: accentColor,
+                      backgroundColor: isDark ? const Color(0xFF2D3748) : const Color(0xFFEEF2FF),
                       foregroundColor: Colors.redAccent,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       elevation: 0,
@@ -372,24 +380,28 @@ class _FriendsPageState extends State<FriendsPage>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final textColor = isDark ? Colors.white : Colors.black;
+
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Friends',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 22),
+          style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 22),
         ),
         bottom: TabBar(
           controller: _tabController,
           labelColor: primaryColor,
-          unselectedLabelColor: Colors.grey,
+          unselectedLabelColor: isDark ? Colors.white38 : Colors.grey,
           indicatorColor: primaryColor,
           indicatorWeight: 3,
           labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
@@ -430,9 +442,9 @@ class _FriendsPageState extends State<FriendsPage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   "Add a Friend",
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textColor),
                 ),
                 const SizedBox(height: 8),
                 const Text(
@@ -442,11 +454,13 @@ class _FriendsPageState extends State<FriendsPage>
                 const SizedBox(height: 24),
                 TextField(
                   controller: studentIdController,
+                  style: TextStyle(color: textColor),
                   decoration: InputDecoration(
                     hintText: 'Student ID',
+                    hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey),
                     prefixIcon: Icon(Icons.badge_outlined, color: primaryColor),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: isDark ? const Color(0xFF1E293B) : Colors.white,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(18),
                       borderSide: BorderSide.none,

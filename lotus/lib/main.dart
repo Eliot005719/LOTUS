@@ -8,12 +8,15 @@ import 'services/push_notification_service.dart';
 import 'screens/login_page.dart';
 import 'screens/home.dart';
 
-
 void main() async {
-
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp();
+  // Initialize Firebase with safety to prevent white screen if config is missing
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint('Firebase initialization failed: $e. Push notifications will be disabled.');
+  }
 
   await Supabase.initialize(
     url: 'https://ovpvbuzbazhciqacjptt.supabase.co',
@@ -25,11 +28,13 @@ void main() async {
   ]);
 
   final prefs = await SharedPreferences.getInstance();
-
   bool isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
 
   if (isLoggedIn) {
-    await PushNotificationService.initialize();
+    // Initialize notification service and ask for permissions
+    PushNotificationService.initialize().catchError((e) {
+      debugPrint('Notification service failed: $e');
+    });
   }
 
   runApp(
@@ -40,7 +45,6 @@ void main() async {
 }
 
 class MyApp extends StatelessWidget {
-
   final bool isLoggedIn;
 
   const MyApp({
@@ -50,11 +54,31 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return MaterialApp(
-
       debugShowCheckedModeBanner: false,
-
+      themeMode: ThemeMode.system, // Automatically follows system settings
+      theme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.light,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF4F46E5),
+          brightness: Brightness.light,
+          surface: const Color(0xFFF5F7FF), // Your default background
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF5F7FF),
+        cardColor: Colors.white,
+      ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF4F46E5),
+          brightness: Brightness.dark,
+          surface: const Color(0xFF0F172A),
+        ),
+        scaffoldBackgroundColor: const Color(0xFF0F172A), // Modern dark navy
+        cardColor: const Color(0xFF1E293B),
+      ),
       home: isLoggedIn
           ? HomePage()
           : const LoginPage(),

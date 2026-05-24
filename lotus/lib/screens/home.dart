@@ -49,8 +49,7 @@ class _HomePageState extends State<HomePage> {
 
   int selectedIndex = 0;
 
-  final PageController alertController =
-  PageController(viewportFraction: 0.92);
+  final PageController alertController = PageController(viewportFraction: 0.92);
 
   List<Map<String, dynamic>> alerts = [];
 
@@ -67,6 +66,9 @@ class _HomePageState extends State<HomePage> {
   int unreadMessages = 0;
   int pendingFriendRequests = 0;
   int unreadSystemNotifications = 0;
+  int unreadReportsCount = 0;
+  int unreadHomeworkCount = 0;
+  int unreadAchievementsCount = 0;
   RealtimeChannel? notificationBadgeChannel;
 
   Future<void> _loadGreeting() async {
@@ -104,32 +106,25 @@ class _HomePageState extends State<HomePage> {
 
       final validAlerts = response.where((alert) {
         final createdAt = DateTime.parse(alert['created_at']);
-
         final int durationValue = alert['duration_value'];
-
         final String durationUnit = alert['duration_unit'];
 
         Duration duration;
-
         switch (durationUnit) {
           case 'day':
             duration = Duration(days: durationValue);
             break;
-
           case 'week':
             duration = Duration(days: durationValue * 7);
             break;
-
           case 'month':
             duration = Duration(days: durationValue * 30);
             break;
-
           default:
             duration = const Duration(days: 1);
         }
 
         final expiry = createdAt.add(duration);
-
         return expiry.isAfter(now);
       }).toList();
 
@@ -141,7 +136,6 @@ class _HomePageState extends State<HomePage> {
       }
     } catch (e) {
       debugPrint('Failed to load alerts: $e');
-
       if (mounted) {
         setState(() {
           loadingAlerts = false;
@@ -164,11 +158,7 @@ class _HomePageState extends State<HomePage> {
 
       if (mounted) {
         setState(() {
-          tasks = response
-              .map<Task>(
-                (task) => Task.fromMap(task),
-              )
-              .toList();
+          tasks = response.map<Task>((task) => Task.fromMap(task)).toList();
         });
       }
     } catch (e) {
@@ -181,32 +171,43 @@ class _HomePageState extends State<HomePage> {
     if (user == null) return;
 
     try {
-      // 1. Unread Direct Messages
+     // 1. Unread Direct Messages
       final msgRes = await Supabase.instance.client
           .from('direct_messages')
           .select('id')
           .eq('receiver_id', user.id)
           .eq('is_read', false);
-      
-      // 2. Pending Friend Requests (Incoming)
-      final friendRes = await Supabase.instance.client
-          .from('friendships')
-          .select('id')
-          .eq('receiver_id', user.id)
-          .eq('status', 'pending');
 
-      // 3. Unread System Notifications (Warnings, Results, etc.)
+      // 2. Unread Notifications (excluding chat messages to avoid double counting)
       final sysRes = await Supabase.instance.client
           .from('notifications')
-          .select('id')
+          .select('id, type')
           .eq('user_id', user.id)
           .eq('is_read', false);
 
       if (mounted) {
         setState(() {
           unreadMessages = msgRes.length;
-          pendingFriendRequests = friendRes.length;
-          unreadSystemNotifications = sysRes.length;
+          
+          // Filter out chat messages for system badges
+          final nonMessageNotifications = sysRes.where((n) => n['type'] != 'new_message').toList();
+
+          // Red dot on bell (Everything except messages)
+          unreadSystemNotifications = nonMessageNotifications.length;
+
+          // Split counts by functional area
+          unreadReportsCount = nonMessageNotifications.where((n) {
+            final t = (n['type'] ?? '').toString().toLowerCase();
+            return t == 'report_warning' ||
+                t == 'test_result' ||
+                t == 'warning' ||
+                t == 'result';
+          }).length;
+
+          unreadHomeworkCount =
+              nonMessageNotifications.where((n) => n['type'] == 'homework_uploaded').length;
+          unreadAchievementsCount =
+              nonMessageNotifications.where((n) => n['type'] == 'certificate').length;
         });
       }
     } catch (e) {
@@ -217,35 +218,32 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-
     _loadGreeting();
-
     loadAlerts();
-
     loadTodos();
 
     alertChannel = Supabase.instance.client
         .channel('alerts-channel')
         .onPostgresChanges(
-      event: PostgresChangeEvent.all,
-      schema: 'public',
-      table: 'alerts',
-      callback: (payload) async {
-        await loadAlerts();
-      },
-    )
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'alerts',
+          callback: (payload) async {
+            await loadAlerts();
+          },
+        )
         .subscribe();
 
     todoChannel = Supabase.instance.client
         .channel('todos-channel')
         .onPostgresChanges(
-      event: PostgresChangeEvent.all,
-      schema: 'public',
-      table: 'todos',
-      callback: (payload) async {
-        await loadTodos();
-      },
-    )
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'todos',
+          callback: (payload) async {
+            await loadTodos();
+          },
+        )
         .subscribe();
 
     _fetchUnreadCounts();
@@ -291,15 +289,23 @@ class _HomePageState extends State<HomePage> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            final Color dialogBg = Theme.of(context).cardColor;
+            final Color textColor = isDark ? Colors.white : Colors.black;
+            final Color dynamicAccent =
+                isDark ? const Color(0xFF2D3748) : accentColor;
+
             return AlertDialog(
+              backgroundColor: dialogBg,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
               ),
-              title: const Text(
+              title: Text(
                 'Add Task',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
+                  color: textColor,
                 ),
               ),
               content: Column(
@@ -307,11 +313,13 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   TextField(
                     controller: titleController,
+                    style: TextStyle(color: textColor),
                     decoration: InputDecoration(
                       hintText: 'Task Title',
-                      hintStyle: const TextStyle(fontSize: 13),
+                      hintStyle:
+                          TextStyle(fontSize: 13, color: isDark ? Colors.white38 : Colors.grey),
                       filled: true,
-                      fillColor: accentColor,
+                      fillColor: dynamicAccent,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -326,6 +334,7 @@ class _HomePageState extends State<HomePage> {
                   TextField(
                     controller: dueController,
                     readOnly: true,
+                    style: TextStyle(color: textColor),
                     onTap: () async {
                       final DateTime? picked = await showDatePicker(
                         context: context,
@@ -338,7 +347,7 @@ class _HomePageState extends State<HomePage> {
                               colorScheme: ColorScheme.light(
                                 primary: primaryColor,
                                 onPrimary: Colors.white,
-                                onSurface: Colors.black,
+                                onSurface: isDark ? Colors.white : Colors.black,
                               ),
                             ),
                             child: child!,
@@ -354,11 +363,12 @@ class _HomePageState extends State<HomePage> {
                     },
                     decoration: InputDecoration(
                       hintText: 'Select Due Date',
-                      hintStyle: const TextStyle(fontSize: 13),
+                      hintStyle:
+                          TextStyle(fontSize: 13, color: isDark ? Colors.white38 : Colors.grey),
                       prefixIcon: Icon(Icons.calendar_today,
                           size: 16, color: primaryColor),
                       filled: true,
-                      fillColor: accentColor,
+                      fillColor: dynamicAccent,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -376,9 +386,9 @@ class _HomePageState extends State<HomePage> {
                   onPressed: () {
                     Navigator.pop(context);
                   },
-                  child: const Text(
+                  child: Text(
                     'Cancel',
-                    style: TextStyle(fontSize: 13),
+                    style: TextStyle(fontSize: 13, color: isDark ? Colors.white70 : Colors.black54),
                   ),
                 ),
                 ElevatedButton(
@@ -419,11 +429,16 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget dashboardButton(
-      IconData icon,
-      String title, {
-        VoidCallback? onTap,
-        int? badgeCount,
-      }) {
+    IconData icon,
+    String title, {
+    VoidCallback? onTap,
+    int? badgeCount,
+  }) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color cardColor = Theme.of(context).cardColor;
+    final Color dynamicAccent = isDark ? const Color(0xFF2D3748) : accentColor;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+
     return GestureDetector(
       onTap: onTap,
       child: Stack(
@@ -433,7 +448,7 @@ class _HomePageState extends State<HomePage> {
             width: 100,
             height: 100,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cardColor,
               borderRadius: BorderRadius.circular(18),
               boxShadow: [
                 BoxShadow(
@@ -450,7 +465,7 @@ class _HomePageState extends State<HomePage> {
                   height: 42,
                   width: 42,
                   decoration: BoxDecoration(
-                    color: accentColor,
+                    color: dynamicAccent,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
@@ -463,9 +478,10 @@ class _HomePageState extends State<HomePage> {
                 Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
+                    color: textColor,
                   ),
                 ),
               ],
@@ -497,10 +513,11 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget navItem(
-      IconData icon,
-      int index,
-      ) {
+    IconData icon,
+    int index,
+  ) {
     final bool active = selectedIndex == index;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return GestureDetector(
       onTap: () {
@@ -518,13 +535,20 @@ class _HomePageState extends State<HomePage> {
         child: Icon(
           icon,
           size: 24,
-          color: active ? Colors.white : Colors.black54,
+          color:
+              active ? Colors.white : (isDark ? Colors.white54 : Colors.black54),
         ),
       ),
     );
   }
 
   Widget homeScreen() {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color cardColor = Theme.of(context).cardColor;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+    final Color subTextColor = isDark ? Colors.white70 : Colors.grey.shade700;
+    final Color dynamicAccent = isDark ? const Color(0xFF2D3748) : accentColor;
+
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.only(
@@ -539,7 +563,7 @@ class _HomePageState extends State<HomePage> {
             Text(
               _greetingText,
               style: TextStyle(
-                color: Colors.grey.shade700,
+                color: subTextColor,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -572,8 +596,7 @@ class _HomePageState extends State<HomePage> {
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color:
-                            primaryColor.withValues(alpha: 0.18),
+                            color: primaryColor.withValues(alpha: 0.18),
                             blurRadius: 12,
                             offset: const Offset(0, 6),
                           ),
@@ -582,10 +605,8 @@ class _HomePageState extends State<HomePage> {
                       child: Padding(
                         padding: const EdgeInsets.all(18),
                         child: Column(
-                          crossAxisAlignment:
-                          CrossAxisAlignment.start,
-                          mainAxisAlignment:
-                          MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
                               alert['title'] ?? '',
@@ -616,18 +637,18 @@ class _HomePageState extends State<HomePage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(
                   alerts.length,
-                      (index) => AnimatedContainer(
+                  (index) => AnimatedContainer(
                     duration: const Duration(milliseconds: 250),
-                    margin:
-                    const EdgeInsets.symmetric(horizontal: 3),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
                     height: 7,
                     width: currentAlert == index ? 18 : 7,
                     decoration: BoxDecoration(
                       color: currentAlert == index
                           ? primaryColor
-                          : Colors.grey.shade300,
-                      borderRadius:
-                      BorderRadius.circular(30),
+                          : (isDark
+                              ? Colors.grey.shade700
+                              : Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(30),
                     ),
                   ),
                 ),
@@ -635,11 +656,12 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(height: 24),
             ],
 
-            const Text(
+            Text(
               'Quick Access',
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
+                color: textColor,
               ),
             ),
             const SizedBox(height: 16),
@@ -656,8 +678,7 @@ class _HomePageState extends State<HomePage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) =>
-                          const AttendancePage(),
+                          builder: (_) => const AttendancePage(),
                         ),
                       );
                     },
@@ -669,11 +690,12 @@ class _HomePageState extends State<HomePage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) =>
-                          const HomeworkPage(),
+                          builder: (_) => const HomeworkPage(),
                         ),
                       );
                     },
+                    badgeCount:
+                        unreadHomeworkCount > 0 ? unreadHomeworkCount : null,
                   ),
                   dashboardButton(
                     Icons.people_rounded,
@@ -699,6 +721,9 @@ class _HomePageState extends State<HomePage> {
                         ),
                       );
                     },
+                    badgeCount: unreadAchievementsCount > 0
+                        ? unreadAchievementsCount
+                        : null,
                   ),
                   dashboardButton(
                     Icons.bar_chart_rounded,
@@ -711,21 +736,22 @@ class _HomePageState extends State<HomePage> {
                         ),
                       );
                     },
-                    badgeCount: unreadSystemNotifications > 0 ? unreadSystemNotifications : null,
+                    badgeCount:
+                        unreadReportsCount > 0 ? unreadReportsCount : null,
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 28),
             Row(
-              mainAxisAlignment:
-              MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'To-Do List',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
+                    color: textColor,
                   ),
                 ),
                 Container(
@@ -734,7 +760,7 @@ class _HomePageState extends State<HomePage> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: accentColor,
+                    color: dynamicAccent,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -755,13 +781,20 @@ class _HomePageState extends State<HomePage> {
               physics: const NeverScrollableScrollPhysics(),
               itemBuilder: (context, index) {
                 final task = tasks[index];
+                final String todayStr =
+                    DateFormat('dd MMM').format(DateTime.now());
+                final bool isDueToday =
+                    task.dueDate == todayStr && !task.completed;
 
                 return Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: cardColor,
                     borderRadius: BorderRadius.circular(18),
+                    border: isDueToday
+                        ? Border.all(color: Colors.red.shade300, width: 1.5)
+                        : null,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.03),
@@ -790,8 +823,7 @@ class _HomePageState extends State<HomePage> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Column(
-                          crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               task.title,
@@ -801,14 +833,22 @@ class _HomePageState extends State<HomePage> {
                                 decoration: task.completed
                                     ? TextDecoration.lineThrough
                                     : TextDecoration.none,
+                                color: isDueToday
+                                    ? Colors.red.shade700
+                                    : textColor,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Due: ${task.dueDate}',
+                              isDueToday
+                                  ? 'Due Today!'
+                                  : 'Due: ${task.dueDate}',
                               style: TextStyle(
-                                color: Colors.grey.shade600,
+                                color: isDueToday ? Colors.red : subTextColor,
                                 fontSize: 11,
+                                fontWeight: isDueToday
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
                               ),
                             ),
                           ],
@@ -840,30 +880,35 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final Color cardColor = Theme.of(context).cardColor;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FF),
+      backgroundColor: bgColor,
       floatingActionButton: selectedIndex == 0
           ? FloatingActionButton.extended(
-        backgroundColor: primaryColor,
-        elevation: 6,
-        onPressed: showAddTaskDialog,
-        icon: const Icon(
-          Icons.add,
-          color: Colors.white,
-          size: 18,
-        ),
-        label: const Text(
-          'Add Task',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 12,
-          ),
-        ),
-      )
+              backgroundColor: primaryColor,
+              elevation: 6,
+              onPressed: showAddTaskDialog,
+              icon: const Icon(
+                Icons.add,
+                color: Colors.white,
+                size: 18,
+              ),
+              label: const Text(
+                'Add Task',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+            )
           : null,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF5F7FF),
+        backgroundColor: bgColor,
         elevation: 0,
         title: Row(
           children: [
@@ -872,10 +917,10 @@ class _HomePageState extends State<HomePage> {
               height: 32,
             ),
             const SizedBox(width: 8),
-            const Text(
-              'LOTUS DEV.',
+            Text(
+              'LOTUS',
               style: TextStyle(
-                color: Colors.black,
+                color: textColor,
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
               ),
@@ -889,7 +934,7 @@ class _HomePageState extends State<HomePage> {
               Container(
                 margin: const EdgeInsets.only(right: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: IconButton(
@@ -901,14 +946,14 @@ class _HomePageState extends State<HomePage> {
                       ),
                     );
                   },
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.notifications_none_rounded,
-                    color: Colors.black,
+                    color: textColor,
                     size: 20,
                   ),
                 ),
               ),
-              if (pendingFriendRequests + unreadSystemNotifications > 0)
+              if (unreadSystemNotifications > 0)
                 Positioned(
                   right: 18,
                   top: 14,
@@ -935,11 +980,11 @@ class _HomePageState extends State<HomePage> {
           vertical: 10,
         ),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cardColor,
           borderRadius: BorderRadius.circular(32),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.08),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),

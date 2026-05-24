@@ -143,28 +143,32 @@ class _HomeworkPageState extends State<HomeworkPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+
     const Color primaryColor = Color(0xFF4F46E5);
-    const Color backgroundColor = Color(0xFFF7F5FA);
 
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: backgroundColor,
+        backgroundColor: bgColor,
         elevation: 0,
         centerTitle: true,
-        title: const Text(
-          'Homework',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.bold,
-            fontSize: 24,
-          ),
-        ),
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: Colors.black,
+            color: textColor,
+            size: 20,
+          ),
+        ),
+        title: Text(
+          'Homework',
+          style: TextStyle(
+            color: textColor,
+            fontWeight: FontWeight.bold,
+            fontSize: 24,
           ),
         ),
       ),
@@ -195,7 +199,7 @@ class _HomeworkPageState extends State<HomeworkPage> {
                               ? 'No homework found'
                               : 'Your profile is not assigned to a class yet.',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 16),
+                          style: TextStyle(fontSize: 16, color: isDark ? Colors.white54 : Colors.grey),
                         ),
                       )
                     : ListView.builder(
@@ -247,12 +251,16 @@ class _HomeworkPageState extends State<HomeworkPage> {
   }
 
   Widget _buildFilters(Color primaryColor) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : Colors.black;
+    final cardColor = Theme.of(context).cardColor;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Filters',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textColor),
         ),
         const SizedBox(height: 10),
         Row(
@@ -260,12 +268,14 @@ class _HomeworkPageState extends State<HomeworkPage> {
             Expanded(
               child: DropdownButtonFormField<String>(
                 initialValue: selectedSubject,
+                dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                style: TextStyle(color: textColor),
                 items: subjects
                     .map((s) => DropdownMenuItem(value: s, child: Text(s)))
                     .toList(),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: cardColor,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
@@ -287,12 +297,14 @@ class _HomeworkPageState extends State<HomeworkPage> {
             Expanded(
               child: DropdownButtonFormField<String>(
                 initialValue: selectedFileType,
+                dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                style: TextStyle(color: textColor),
                 items: fileTypes
                     .map((s) => DropdownMenuItem(value: s, child: Text(s)))
                     .toList(),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: cardColor,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
@@ -347,17 +359,22 @@ class _HomeworkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color cardColor = Theme.of(context).cardColor;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+    final Color subTextColor = isDark ? Colors.white70 : Colors.grey.shade600;
+
     const Color primaryColor = Color(0xFF4F46E5);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
             blurRadius: 14,
             offset: const Offset(0, 8),
           ),
@@ -381,9 +398,10 @@ class _HomeworkCard extends StatelessWidget {
               children: [
                 Text(
                   '$subject • ${_prettyType()}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
+                    color: textColor,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -391,12 +409,12 @@ class _HomeworkCard extends StatelessWidget {
                   fileName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.grey, fontSize: 13),
+                  style: TextStyle(color: subTextColor, fontSize: 13),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   '${createdAt.day}/${createdAt.month}/${createdAt.year}',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                  style: TextStyle(color: subTextColor.withValues(alpha: 0.8), fontSize: 12),
                 ),
               ],
             ),

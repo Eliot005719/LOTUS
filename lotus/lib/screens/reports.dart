@@ -8,8 +8,12 @@ class ReportsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FF),
+      backgroundColor: bgColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(18),
@@ -18,21 +22,25 @@ class ReportsSection extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    height: 46,
-                    width: 46,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      height: 46,
+                      width: 46,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).cardColor,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Icon(Icons.arrow_back_ios_new_rounded, color: textColor, size: 20),
                     ),
-                    child: const Icon(Icons.arrow_back_ios_new_rounded),
                   ),
                   const Spacer(),
-                  const Text(
+                  Text(
                     'Reports',
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
+                      color: textColor,
                     ),
                   ),
                   const Spacer(),
@@ -40,12 +48,13 @@ class ReportsSection extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 24),
-              _performanceBanner(),
+              _performanceBanner(context),
               const SizedBox(height: 22),
               Row(
                 children: [
                   Expanded(
                     child: _statCard(
+                      context,
                       title: 'Overall Performance',
                       value: '91%',
                       subtitle: 'Academic Score',
@@ -56,11 +65,12 @@ class ReportsSection extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'Recent Activity',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
+                  color: textColor,
                 ),
               ),
               const SizedBox(height: 16),
@@ -96,11 +106,12 @@ class ReportsSection extends StatelessWidget {
                 context: context,
               ),
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'Explore',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
+                  color: textColor,
                 ),
               ),
               const SizedBox(height: 16),
@@ -134,7 +145,7 @@ class ReportsSection extends StatelessWidget {
     );
   }
 
-  Widget _performanceBanner() {
+  Widget _performanceBanner(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
@@ -227,17 +238,22 @@ class ReportsSection extends StatelessWidget {
     );
   }
 
-  Widget _statCard({
+  Widget _statCard(
+    BuildContext context, {
     required String title,
     required String value,
     required String subtitle,
     required IconData icon,
     required Color color,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = isDark ? Colors.white : Colors.black;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
@@ -263,16 +279,17 @@ class ReportsSection extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 16,
+              color: textColor,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             subtitle,
             style: TextStyle(
-              color: Colors.grey.shade600,
+              color: isDark ? Colors.white60 : Colors.grey.shade600,
             ),
           ),
         ],
@@ -289,6 +306,10 @@ class ReportsSection extends StatelessWidget {
     required IconData icon,
     required Widget screen,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = isDark ? Colors.white : Colors.black;
+
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -300,7 +321,7 @@ class ReportsSection extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cardColor,
           borderRadius: BorderRadius.circular(24),
         ),
         child: Row(
@@ -320,16 +341,17 @@ class ReportsSection extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
+                      color: textColor,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     subtitle,
                     style: TextStyle(
-                      color: Colors.grey.shade600,
+                      color: isDark ? Colors.white60 : Colors.grey.shade600,
                       height: 1.4,
                     ),
                   ),
@@ -357,6 +379,10 @@ class ReportsSection extends StatelessWidget {
     required Color color,
     required Widget screen,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = isDark ? Colors.white : Colors.black;
+
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -367,7 +393,7 @@ class ReportsSection extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cardColor,
           borderRadius: BorderRadius.circular(26),
         ),
         child: Column(
@@ -384,9 +410,10 @@ class ReportsSection extends StatelessWidget {
             const SizedBox(height: 24),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 17,
+                color: textColor,
               ),
             ),
             const SizedBox(height: 8),

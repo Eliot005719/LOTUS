@@ -17,7 +17,6 @@ class _CalendarPageState extends State<CalendarPage> {
 
   final Color primaryColor = const Color(0xFF4285F4);
   final Color greyColor = const Color(0xFF70757A);
-  final Color gridLineColor = const Color(0xFFE8EAED);
 
   final List<String> months = const [
     'January',
@@ -175,9 +174,13 @@ class _CalendarPageState extends State<CalendarPage> {
     DateTime day,
     List<CalendarEvent> dayEvents,
   ) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color bgColor = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final Color textColor = isDark ? Colors.white : const Color(0xFF3C4043);
+
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: bgColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -191,20 +194,20 @@ class _CalendarPageState extends State<CalendarPage> {
               children: [
                 Text(
                   '${weekDays[day.weekday - 1]}, ${months[day.month - 1]} ${day.day}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF3C4043),
+                    color: textColor,
                   ),
                 ),
                 const SizedBox(height: 20),
                 if (dayEvents.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
+                   Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
                     child: Center(
                       child: Text(
                         'No events scheduled for this day',
-                        style: TextStyle(color: Color(0xFF70757A)),
+                        style: TextStyle(color: isDark ? Colors.white54 : const Color(0xFF70757A)),
                       ),
                     ),
                   )
@@ -233,6 +236,7 @@ class _CalendarPageState extends State<CalendarPage> {
 
   Widget _eventSheetTile(CalendarEvent event) {
     final eventColor = colorFromHex(event.colorHex);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -269,9 +273,9 @@ class _CalendarPageState extends State<CalendarPage> {
                   const SizedBox(height: 6),
                   Text(
                     event.description,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF5F6368),
+                      color: isDark ? Colors.white70 : const Color(0xFF5F6368),
                       height: 1.35,
                     ),
                   ),
@@ -279,9 +283,9 @@ class _CalendarPageState extends State<CalendarPage> {
                 const SizedBox(height: 8),
                 Text(
                   event.audienceLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF5F6368),
+                    color: isDark ? Colors.white60 : const Color(0xFF5F6368),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -295,6 +299,7 @@ class _CalendarPageState extends State<CalendarPage> {
 
   Widget _buildAudienceStrip() {
     final audience = currentAudience;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (isLoadingAudience) {
       return const LinearProgressIndicator(minHeight: 2);
@@ -307,7 +312,7 @@ class _CalendarPageState extends State<CalendarPage> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      color: const Color(0xFFF8FAFF),
+      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFF),
       child: Row(
         children: [
           Icon(Icons.school_outlined, color: primaryColor, size: 18),
@@ -317,8 +322,8 @@ class _CalendarPageState extends State<CalendarPage> {
               audience.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFF3C4043),
+              style: TextStyle(
+                color: isDark ? Colors.white : const Color(0xFF3C4043),
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
               ),
@@ -365,18 +370,24 @@ class _CalendarPageState extends State<CalendarPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final Color gridLineColor = isDark ? Colors.white10 : const Color(0xFFE8EAED);
+    final Color textColor = isDark ? Colors.white : const Color(0xFF3C4043);
+
     final days = getDaysInMonth();
     final now = DateTime.now();
     final groupedEvents = eventsByDate();
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: bgColor,
         elevation: 0,
         centerTitle: false,
         title: PopupMenuButton<int>(
           offset: const Offset(0, 40),
+          color: isDark ? const Color(0xFF1E293B) : Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -388,7 +399,7 @@ class _CalendarPageState extends State<CalendarPage> {
           itemBuilder: (context) => months.asMap().entries.map((entry) {
             return PopupMenuItem<int>(
               value: entry.key + 1,
-              child: Text(entry.value, style: const TextStyle(fontSize: 16)),
+              child: Text(entry.value, style: TextStyle(fontSize: 16, color: textColor)),
             );
           }).toList(),
           child: Row(
@@ -399,27 +410,27 @@ class _CalendarPageState extends State<CalendarPage> {
                 child: Text(
                   '${months[selectedMonthIndex - 1]} $selectedYear',
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF3C4043),
+                  style: TextStyle(
+                    color: textColor,
                     fontSize: 22,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.keyboard_arrow_down, color: Color(0xFF5F6368)),
+              Icon(Icons.keyboard_arrow_down, color: isDark ? Colors.white70 : const Color(0xFF5F6368)),
             ],
           ),
         ),
         actions: [
           IconButton(
             tooltip: 'Previous month',
-            icon: const Icon(Icons.chevron_left, color: Color(0xFF5F6368)),
+            icon: Icon(Icons.chevron_left, color: isDark ? Colors.white70 : const Color(0xFF5F6368)),
             onPressed: previousMonth,
           ),
           IconButton(
             tooltip: 'Next month',
-            icon: const Icon(Icons.chevron_right, color: Color(0xFF5F6368)),
+            icon: Icon(Icons.chevron_right, color: isDark ? Colors.white70 : const Color(0xFF5F6368)),
             onPressed: nextMonth,
           ),
           const SizedBox(width: 8),
@@ -440,7 +451,7 @@ class _CalendarPageState extends State<CalendarPage> {
                         child: Text(
                           day,
                           style: TextStyle(
-                            color: greyColor,
+                            color: isDark ? Colors.white54 : greyColor,
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
                           ),
@@ -500,10 +511,8 @@ class _CalendarPageState extends State<CalendarPage> {
                                 color: isToday
                                     ? Colors.white
                                     : isCurrentMonth
-                                    ? const Color(0xFF3C4043)
-                                    : const Color(
-                                        0xFF70757A,
-                                      ).withValues(alpha: 0.4),
+                                    ? textColor
+                                    : (isDark ? Colors.white24 : const Color(0xFF70757A).withValues(alpha: 0.4)),
                                 fontSize: 13,
                                 fontWeight: isToday
                                     ? FontWeight.bold
@@ -556,7 +565,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                     child: Text(
                                       '+${dayEvents.length - 2} more',
                                       style: TextStyle(
-                                        color: greyColor,
+                                        color: isDark ? Colors.white54 : greyColor,
                                         fontSize: 8,
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -577,4 +586,7 @@ class _CalendarPageState extends State<CalendarPage> {
       ),
     );
   }
+}
+String formatCalendarDate(DateTime date) {
+  return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 }

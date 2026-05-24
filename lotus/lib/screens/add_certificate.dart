@@ -32,6 +32,7 @@ class _AddCertificatePageState
   }
 
   Future<void> _selectDate() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: DateTime.now(),
@@ -40,10 +41,10 @@ class _AddCertificatePageState
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: Color(0xFF4F46E5),
+            colorScheme: ColorScheme.light(
+              primary: const Color(0xFF4F46E5),
               onPrimary: Colors.white,
-              onSurface: Colors.black,
+              onSurface: isDark ? Colors.white : Colors.black,
             ),
           ),
           child: child!,
@@ -82,6 +83,10 @@ class _AddCertificatePageState
         bool readOnly = false,
         VoidCallback? onTap,
       }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+    final Color fieldColor = isDark ? const Color(0xFF1E293B) : Colors.white;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
 
@@ -90,12 +95,14 @@ class _AddCertificatePageState
         maxLines: maxLines,
         readOnly: readOnly,
         onTap: onTap,
+        style: TextStyle(color: textColor),
 
         decoration: InputDecoration(
           hintText: hint,
+          hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey),
 
           filled: true,
-          fillColor: Colors.white,
+          fillColor: fieldColor,
 
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 18,
@@ -113,18 +120,26 @@ class _AddCertificatePageState
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final Color cardColor = Theme.of(context).cardColor;
+    final Color textColor = isDark ? Colors.white : Colors.black;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FF),
+      backgroundColor: bgColor,
 
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
         centerTitle: true,
-
-        title: const Text(
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor, size: 20),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
           "Add Achievement",
           style: TextStyle(
-            color: Colors.black,
+            color: textColor,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -155,7 +170,7 @@ class _AddCertificatePageState
                   height: 200,
 
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: cardColor,
                     borderRadius: BorderRadius.circular(28),
                   ),
 
@@ -171,10 +186,11 @@ class _AddCertificatePageState
 
                       const SizedBox(height: 12),
 
-                      const Text(
+                      Text(
                         "Upload Certificate",
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white70 : Colors.black87,
                         ),
                       ),
                     ],
@@ -200,8 +216,8 @@ class _AddCertificatePageState
                         right: 12,
                         child: Container(
                           padding: const EdgeInsets.all(8),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF334155) : Colors.white,
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -246,7 +262,7 @@ class _AddCertificatePageState
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF4F46E5),
-                    disabledBackgroundColor: Colors.grey.shade300,
+                    disabledBackgroundColor: isDark ? Colors.white12 : Colors.grey.shade300,
 
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
